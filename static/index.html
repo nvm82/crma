@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#153a32">
+    <title>Home | Allygrin Pharma Sales Management</title>
+    <link rel="stylesheet" href="/static/styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Allygrin Pharma CRM home">
+        <span class="brand-mark">A</span>
+        <span><strong>ALLYGRIN</strong><small>PHARMA · SALES MANAGEMENT</small></span>
+      </a>
+      <nav class="topbar-nav" id="role-navigation" aria-label="Main navigation"></nav>
+      <nav hidden aria-hidden="true">
+        <button type="button" data-page="home">Home</button>
+        <button type="button" data-page="crm">CRM</button>
+        <button type="button" data-page="dcr">DCR &amp; Expenses</button>
+        <button type="button" data-page="orders">Place Order</button>
+        <button type="button" data-page="master-orders">Master Orders</button>
+      </nav>
+      <div class="topbar-right" id="representative-profile">
+        <button class="icon-button notification-button" id="notification-button" type="button" aria-label="Notifications">● <span id="notification-count">0</span></button>
+        <span class="status-dot"></span><span id="representative-label">Representative not configured</span>
+        <button class="button button-quiet" id="logout-button" type="button" hidden>Logout</button>
+      </div>
+    </header>
+    <main class="page-shell">
+      <section id="dashboard-page" class="page-panel">
+        <div class="page-heading dashboard-heading">
+          <div>
+            <div class="eyebrow">ALLYGRIN PHARMA · SALES MANAGEMENT</div>
+            <h1>Home</h1>
+            <p>Your current DCR status, sales performance, and recent orders.</p>
+          </div>
+          <div class="dashboard-date" id="dashboard-date"></div>
+        </div>
+
+        <section class="dcr-status-banner pending" id="dashboard-dcr-banner" aria-live="polite">
+          <div class="dcr-banner-copy">
+            <div class="eyebrow">TODAY'S DAILY CALL REPORT</div>
+            <h2 id="dashboard-dcr-heading">Loading DCR status…</h2>
+            <p id="dashboard-dcr-description">Checking today's submitted report.</p>
+          </div>
+          <button class="button button-primary" id="dashboard-dcr-action" type="button">FILL DCR NOW →</button>
+        </section>
+
+        <section class="dashboard-section" aria-labelledby="quick-actions-heading">
+          <div class="dashboard-section-heading">
+            <div class="eyebrow">GET STARTED</div>
+            <h2 id="quick-actions-heading">Quick Actions</h2>
+          </div>
+          <div class="quick-actions">
+            <button class="quick-action" id="dashboard-place-order" type="button"><span class="quick-action-icon">＋</span><span><strong>Place Order</strong><small>Start a new order</small></span><span class="quick-action-arrow">›</span></button>
+            <button class="quick-action" id="dashboard-add-client" type="button"><span class="quick-action-icon">＋</span><span><strong>Add New Client</strong><small>Register a farm in CRM</small></span><span class="quick-action-arrow">›</span></button>
+            <button class="quick-action" id="dashboard-view-clients" type="button"><span class="quick-action-icon">⌕</span><span><strong>View Clients</strong><small>Open the client directory</small></span><span class="quick-action-arrow">›</span></button>
+          </div>
+        </section>
+
+        <section class="dashboard-section" aria-labelledby="sales-overview-heading">
+          <div class="dashboard-section-heading">
+            <div class="eyebrow">PERFORMANCE</div>
+            <h2 id="sales-overview-heading">Sales Overview</h2>
+          </div>
+          <div class="sales-overview-grid">
+            <article class="dashboard-card monthly-sales-card">
+              <div class="eyebrow">THIS MONTH'S SALES</div>
+              <strong class="monthly-sales-value" id="dashboard-monthly-sales">₹ 0.00</strong>
+              <p class="sales-comparison" id="dashboard-sales-comparison">No sales last month</p>
+              <small class="sales-data-note">Submitted orders only</small>
+            </article>
+            <article class="dashboard-card chart-card">
+              <div class="dashboard-card-heading">
+                <div><div class="eyebrow">QUARTERLY SALES CHART</div><h3 id="dashboard-quarter-label">Current quarter</h3></div>
+              </div>
+              <div class="sales-chart-wrap" id="dashboard-chart-wrap">
+                <svg id="dashboard-sales-chart" viewBox="0 0 640 270" role="img" aria-label="Monthly submitted sales for the current quarter"></svg>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="dashboard-section" aria-labelledby="orders-management-heading">
+          <div class="dashboard-section-heading">
+            <div class="eyebrow">ORDERS MANAGEMENT</div>
+            <h2 id="orders-management-heading">Recent Orders &amp; Master Table</h2>
+            <p>Quick view of recent orders. Open the master table to review the full order directory.</p>
+          </div>
+          <section class="dashboard-card recent-orders-card">
+            <div class="table-wrap dashboard-orders-table-wrap">
+              <table class="dashboard-orders-table">
+                <thead><tr><th>DATE</th><th>FARM NAME</th><th>PRODUCTS</th><th>QTY</th><th>TOTAL PRICE</th></tr></thead>
+                <tbody id="dashboard-recent-orders"></tbody>
+              </table>
+              <div class="dashboard-empty-state" id="dashboard-orders-empty" hidden>
+                <strong>No submitted orders yet</strong>
+                <p>Submit an order to see it here.</p>
+                <button class="button button-quiet" id="dashboard-empty-place-order" type="button">Place an Order</button>
+              </div>
+            </div>
+            <div class="dashboard-card-footer"><span>Latest submitted orders</span><button class="button button-quiet" id="dashboard-open-master-orders" type="button">Open Master Order Table →</button></div>
+          </section>
+        </section>
+      </section>
+
+      <section id="crm-page" class="page-panel" hidden>
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow">CUSTOMER RELATIONSHIP MANAGEMENT</div>
+          <h1>CRM <span>–</span> Client Management</h1>
+          <p>Keep farm contacts, locations and customer details in one place.</p>
+        </div>
+        <button class="button button-primary" id="add-farm-button" type="button"><span>＋</span> Add New Farm</button>
+      </div>
+      <section class="directory-card" aria-labelledby="directory-title">
+        <div class="directory-toolbar">
+          <div><h2 id="directory-title">Client Directory</h2><p id="client-count">Loading clients…</p></div>
+          <label class="search-box" for="search-input">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+            <input id="search-input" type="search" placeholder="Search farm name…" autocomplete="off">
+            <kbd>⌕</kbd>
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>FARM NAME</th><th>PERSON IN-CHARGE</th><th>AREA / LOCATION</th><th></th></tr></thead>
+            <tbody id="farm-rows"></tbody>
+          </table>
+          <div class="empty-state" id="directory-empty" hidden>
+            <span class="empty-icon">⌕</span>
+            <strong>No farms found</strong>
+            <p>Try a different search or register a new farm.</p>
+          </div>
+        </div>
+        <div class="directory-footer"><span>Client records are stored in the shared CRM database.</span><span id="result-count"></span></div>
+      </section>
+      <p class="page-note"><span>●</span> Farm records are shared through the CRM API and used by DCR and order workflows.</p>
+      </section>
+
+      <section id="dcr-page" class="page-panel" hidden>
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">SALES REPRESENTATIVE DAILY REPORT</div>
+            <h1>DCR &amp; Expenses</h1>
+            <p>Record daily client visits and expenses in the shared application.</p>
+          </div>
+        </div>
+        <div class="dcr-tabs" role="tablist" aria-label="DCR views">
+          <button class="dcr-tab active" type="button" role="tab" aria-selected="true" data-dcr-tab="daily">1. DAILY LOG ENTRY</button>
+          <button class="dcr-tab" type="button" role="tab" aria-selected="false" data-dcr-tab="monthly">2. MONTHLY SUMMARY</button>
+        </div>
+
+        <section id="dcr-daily-panel" class="dcr-panel">
+          <form id="dcr-form" class="dcr-card" novalidate>
+            <div id="dcr-form-error" class="form-error" role="alert" hidden></div>
+            <div class="dcr-section">
+              <h2>DATE &amp; LOCATION</h2>
+              <div class="dcr-date-location-grid">
+                <label class="field">DATE <b>*</b><input id="dcr-date" type="date" required></label>
+                <label class="field">LOCATION / STATE / UNION TERRITORY
+                  <select id="dcr-location" aria-describedby="dcr-region-hint"></select>
+                  <small id="dcr-region-hint" class="dcr-hint">Choose the state or union territory for the day's activity.</small>
+                </label>
+              </div>
+            </div>
+            <div class="dcr-section">
+              <h2>DAILY EXPENSES (FLAT PER-DAY COSTS)</h2>
+              <div class="dcr-expense-grid">
+                <label class="field">Daily Allowance (₹)<input id="dcr-allowance" type="number" min="0" step="0.01" value="0"></label>
+                <label class="field">Hotel Expense (₹)<input id="dcr-hotel" type="number" min="0" step="0.01" value="0"></label>
+                <label class="field">Total Travel (₹)<input id="dcr-total-travel" type="text" readonly value="₹ 0.00"></label>
+                <label class="field dcr-total-field">TOTAL EXPENSE (₹)<input id="dcr-total-expense" type="text" readonly value="₹ 0.00"></label>
+              </div>
+            </div>
+            <div class="dcr-section">
+              <h2>ATTACH RECEIPTS</h2>
+              <div class="dcr-receipts">
+                <label class="button button-quiet dcr-upload-button" for="dcr-receipt-input">UPLOAD FILES</label>
+                <input id="dcr-receipt-input" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" multiple>
+                <ul id="dcr-receipt-list" class="attachment-list"></ul>
+              </div>
+            </div>
+            <div class="dcr-section">
+              <div class="dcr-visits-heading">
+                <h2>CLIENT VISITS TODAY</h2>
+                <button id="add-dcr-visit" class="button button-quiet" type="button">＋ ADD CLIENT VISIT</button>
+              </div>
+              <div id="dcr-visits" class="dcr-visits-list"></div>
+            </div>
+            <div class="form-actions dcr-form-actions">
+              <button id="cancel-dcr-edit" class="button button-quiet" type="button" hidden>Cancel Edit</button>
+              <button id="save-dcr-report" class="button button-primary" type="submit">SAVE DCR REPORT</button>
+            </div>
+          </form>
+        </section>
+
+        <section id="dcr-monthly-panel" class="dcr-panel" hidden>
+          <section class="dcr-card">
+            <div class="dcr-filters">
+              <label class="field">MONTH
+                <select id="dcr-month">
+                  <option value="1">January</option><option value="2">February</option>
+                  <option value="3">March</option><option value="4">April</option>
+                  <option value="5">May</option><option value="6">June</option>
+                  <option value="7">July</option><option value="8">August</option>
+                  <option value="9">September</option><option value="10">October</option>
+                  <option value="11">November</option><option value="12">December</option>
+                </select>
+              </label>
+              <label class="field">YEAR<select id="dcr-year"></select></label>
+            </div>
+            <div class="table-wrap dcr-monthly-table-wrap">
+              <table class="dcr-monthly-table">
+                <thead><tr><th>DATE</th><th>LOCATION</th><th>ALLOWANCE</th><th>TRAVEL</th><th>HOTEL</th><th>TOTAL</th><th>ACTION</th></tr></thead>
+                <tbody id="dcr-monthly-rows"></tbody>
+              </table>
+            </div>
+            <div class="dcr-monthly-totals" id="dcr-monthly-totals"></div>
+            <div class="form-actions dcr-monthly-actions">
+              <button id="print-dcr-summary" class="button button-primary" type="button">PRINT / DOWNLOAD PDF</button>
+            </div>
+          </section>
+        </section>
+      </section>
+
+      <section id="order-page" class="page-panel" hidden>
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">PLACE ORDER</div>
+            <h1>Place New Order</h1>
+            <p>Select the farm, choose the billing and delivery details, and finalize the order.</p>
+          </div>
+        </div>
+        <form id="order-form" class="order-card-shell" novalidate>
+          <div id="order-form-error" class="form-error" hidden></div>
+          <div class="order-header-grid">
+            <label class="field">Date of Order <input id="order-date" name="order_date" type="date"></label>
+            <label class="field">Order Number <input id="order-number" name="order_number" readonly value="ORD-AUTO"></label>
+          </div>
+          <div class="form-section order-form-section">
+            <h3><span>01</span> Farm Selection</h3>
+            <div class="farm-select-row">
+              <label class="field flex-field">
+                Select Farm <b>*</b>
+                <select id="farm-select" name="farm_id"></select>
+              </label>
+              <button id="add-client-button" class="button button-quiet" type="button">＋ Add New Client</button>
+            </div>
+          </div>
+          <div class="form-section order-form-section">
+            <h3><span>02</span> Billing &amp; Delivery Addresses</h3>
+            <div class="address-selection-grid">
+              <label class="field flex-field">
+                Billing Address
+                <select id="billing-address-select" disabled></select>
+              </label>
+              <label class="field flex-field">
+                Delivery Address
+                <select id="delivery-address-select" disabled></select>
+              </label>
+            </div>
+            <div class="inline-pane">
+              <label class="checkbox-row"><input id="same-as-billing" type="checkbox"> Same as Billing Address</label>
+              <button id="save-address-to-crm" class="text-button" type="button">Save this address to CRM profile</button>
+            </div>
+            <div class="order-address-previews" id="order-address-previews" aria-live="polite">
+              <div><strong>Billing details</strong><span id="billing-address-preview">Select a farm and billing address.</span></div>
+              <div><strong>Delivery details</strong><span id="delivery-address-preview">Select a farm and delivery address.</span></div>
+            </div>
+          </div>
+          <div class="form-section order-form-section">
+            <h3><span>03</span> Order Items &amp; Product Selection</h3>
+            <div class="items-table-wrap">
+              <table class="items-table">
+                <thead>
+                  <tr><th>Product</th><th>Unit Price</th><th>Quantity</th><th>GST (%)</th><th>Total Cost</th><th>Action</th></tr>
+                </thead>
+                <tbody id="order-items-body"></tbody>
+              </table>
+            </div>
+            <div class="mt-12"><button id="add-product-row" class="button button-quiet" type="button">＋ Add Another Product</button></div>
+          </div>
+          <div class="form-section order-form-section">
+            <h3><span>04</span> Logistics &amp; Attachments</h3>
+            <div class="logistics-grid">
+              <label class="field">Preferred Transport <input id="preferred-transport" name="preferred_transport"></label>
+              <label class="field">Expected Delivery Date <input id="expected-delivery-date" type="date"></label>
+            </div>
+            <label class="field mt-12">Notes <textarea id="order-notes" rows="4"></textarea></label>
+            <div class="attachment-box mt-12">
+              <div class="attachment-header"><strong>Attach PO File</strong><span id="attachment-hint">Multiple attachments supported</span></div>
+              <input id="po-file-input" type="file" multiple>
+              <ul id="attachment-list" class="attachment-list"></ul>
+            </div>
+          </div>
+          <div class="summary-box">
+            <div><span>Subtotal</span><strong id="subtotal-value">₹ 0.00</strong></div>
+            <div><span>Total GST</span><strong id="gst-value">₹ 0.00</strong></div>
+            <div><span>Discount Amount</span><label class="inline-discount"><input id="discount-input" type="number" min="0" step="0.01" value="0"></label></div>
+            <div class="grand-total"><span>GRAND TOTAL</span><strong id="grand-total-value">₹ 0.00</strong></div>
+          </div>
+          <div class="form-actions order-form-actions">
+            <button class="button button-quiet" type="button" id="save-draft-button">Save Draft</button>
+            <button class="button button-primary" type="submit">Submit Order</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="master-orders-page" class="page-panel" hidden>
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">MASTER ORDER TABLE</div>
+            <h1>Orders</h1>
+            <p>Submitted orders and their current status in one shared table.</p>
+          </div>
+        </div>
+        <section class="directory-card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ORDER #</th><th>DATE</th><th>FARM</th><th>PLACED BY / SALES REPRESENTATIVE</th><th>PRODUCTS</th><th>QTY</th><th>TOTAL</th><th>STATUS</th></tr></thead>
+              <tbody id="master-orders-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="admin-page" class="page-panel" hidden>
+        <div class="page-heading"><div><div class="eyebrow">ADMIN</div><h1>User & Organisation Management</h1><p>Approve users and monitor organisation activity.</p></div></div>
+        <section class="directory-card"><div class="table-wrap"><table><thead><tr><th>EMPLOYEE</th><th>EMAIL</th><th>MOBILE</th><th>ROLE</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody id="admin-users-body"></tbody></table></div></section>
+        <section class="directory-card">
+          <div class="section-title-row"><h2>Product Management</h2><div class="product-toolbar"><label class="search-box" for="admin-product-search"><input id="admin-product-search" type="search" placeholder="Search products…"></label><select id="admin-product-filter"><option value="">All availability</option><option value="Available">Available</option><option value="Unavailable">Unavailable</option></select><button class="button button-primary" id="add-product-button" type="button">＋ Add Product</button></div></div>
+          <div class="table-wrap"><table><thead><tr><th>PRODUCT</th><th>CODE</th><th>UNIT</th><th>PRICE</th><th>GST</th><th>AVAILABILITY</th><th>ACTION</th></tr></thead><tbody id="admin-products-body"></tbody></table></div>
+        </section>
+      </section>
+
+      <section id="representatives-page" class="page-panel" hidden>
+        <div class="page-heading">
+          <div><div class="eyebrow">ADMIN · PEOPLE &amp; PERFORMANCE</div><h1>Sales Representatives</h1><p>Compare farm activity, visits, submitted orders, sales, and DCR reporting.</p></div>
+        </div>
+        <section class="directory-card">
+          <div class="rep-filter-bar">
+            <label class="field">Search representative<input id="rep-search" type="search" placeholder="Name, employee ID, or email"></label>
+            <label class="field">Account status<select id="rep-status-filter"><option value="">All statuses</option><option>Pending</option><option>Active</option><option>Inactive</option><option>Rejected</option></select></label>
+            <label class="field">Joined from<input id="rep-joined-from" type="date"></label>
+            <label class="field">Joined to<input id="rep-joined-to" type="date"></label>
+          </div>
+          <div class="table-wrap">
+            <table class="rep-table">
+              <thead><tr><th>REPRESENTATIVE</th><th>EMAIL</th><th>MOBILE</th><th>STATUS</th><th>DATE JOINED</th><th>FARMS CREATED</th><th>FARM VISITS</th><th>ORDERS</th><th>TOTAL SALES</th><th>MONTHLY DCR</th><th></th></tr></thead>
+              <tbody id="admin-representatives-body"></tbody>
+            </table>
+            <div class="empty-state" id="rep-directory-empty" hidden><span class="empty-icon">⌕</span><strong>No representatives found</strong><p>Try changing the search or filters.</p></div>
+          </div>
+        </section>
+      </section>
+
+      <section id="representative-profile-page" class="page-panel" hidden>
+        <div class="page-heading">
+          <div><div class="eyebrow">ADMIN · REPRESENTATIVE PROFILE</div><h1 id="rep-profile-title">Sales Representative</h1><p id="rep-profile-subtitle"></p></div>
+          <button id="back-to-representatives" class="button button-quiet" type="button">← All Representatives</button>
+        </div>
+        <div class="rep-tabs" role="tablist" aria-label="Representative profile sections">
+          <button class="rep-tab active" type="button" role="tab" aria-selected="true" data-rep-tab="overview">Overview</button>
+          <button class="rep-tab" type="button" role="tab" aria-selected="false" data-rep-tab="orders">Orders</button>
+          <button class="rep-tab" type="button" role="tab" aria-selected="false" data-rep-tab="dcr">Monthly DCR</button>
+          <button class="rep-tab" type="button" role="tab" aria-selected="false" data-rep-tab="claims">Monthly Expense Claims</button>
+          <button class="rep-tab" type="button" role="tab" aria-selected="false" data-rep-tab="farms">Farm Activity</button>
+        </div>
+        <section class="rep-tab-panel" data-rep-panel="overview">
+          <div id="rep-overview-cards" class="rep-summary-grid"></div>
+          <section class="directory-card rep-overview-card"><h2>Representative Details</h2><div id="rep-overview-details" class="profile-grid"></div></section>
+        </section>
+        <section class="rep-tab-panel" data-rep-panel="orders" hidden>
+          <section class="directory-card">
+            <div class="rep-filter-bar rep-profile-filters">
+              <label class="field">Month<select id="rep-orders-month"><option value="">All months</option></select></label>
+              <label class="field">Year<select id="rep-orders-year"><option value="">All years</option></select></label>
+              <label class="field">Date from<input id="rep-orders-from" type="date"></label>
+              <label class="field">Date to<input id="rep-orders-to" type="date"></label>
+              <label class="field">Farm<select id="rep-orders-farm"><option value="">All farms</option></select></label>
+              <label class="field">Order status<select id="rep-orders-status"><option value="">All statuses</option><option>Order Placed</option><option>Under Review</option><option>Approved</option><option>Processing</option><option>Ready for Dispatch</option><option>Dispatched</option><option>Delivered</option><option>On Hold</option><option>Rejected</option><option>Cancelled</option></select></label>
+            </div>
+            <div class="table-wrap"><table class="rep-table"><thead><tr><th>ORDER #</th><th>DATE</th><th>FARM</th><th>PRODUCTS</th><th>QUANTITY</th><th>ORDER VALUE</th><th>STATUS</th><th></th></tr></thead><tbody id="rep-orders-body"></tbody></table></div>
+          </section>
+        </section>
+        <section class="rep-tab-panel" data-rep-panel="dcr" hidden>
+          <section class="directory-card">
+            <div class="rep-filter-bar rep-profile-filters">
+              <label class="field">Month<select id="rep-dcr-month"><option value="">All months</option></select></label>
+              <label class="field">Year<select id="rep-dcr-year"><option value="">All years</option></select></label>
+              <label class="field">Date from<input id="rep-dcr-from" type="date"></label>
+              <label class="field">Date to<input id="rep-dcr-to" type="date"></label>
+              <button id="rep-dcr-print" class="button button-primary" type="button">Print / Download PDF</button>
+            </div>
+            <div class="rep-dcr-totals" id="rep-dcr-totals"></div>
+            <div class="table-wrap"><table class="rep-table"><thead><tr><th>DATE</th><th>LOCATION</th><th>VISITS</th><th>DISTANCE</th><th>DAILY ALLOWANCE</th><th>TRAVEL</th><th>HOTEL</th><th>TOTAL EXPENSE</th><th>RECEIPTS</th><th>CLAIM</th><th></th></tr></thead><tbody id="rep-dcr-body"></tbody></table></div>
+          </section>
+        </section>
+        <section class="rep-tab-panel" data-rep-panel="claims" hidden>
+          <section class="directory-card">
+            <div class="rep-filter-bar rep-profile-filters">
+              <label class="field">Month<select id="rep-claims-month"><option value="">All months</option></select></label>
+              <label class="field">Year<select id="rep-claims-year"><option value="">All years</option></select></label>
+            </div>
+            <div class="table-wrap"><table class="rep-table"><thead><tr><th>CLAIM</th><th>MONTH</th><th>CLAIMED AMOUNT</th><th>STATUS</th><th>SUBMITTED</th><th></th></tr></thead><tbody id="rep-claims-body"></tbody></table></div>
+          </section>
+        </section>
+        <section class="rep-tab-panel" data-rep-panel="farms" hidden>
+          <section class="directory-card rep-farm-activity"><h2>Farms Created</h2><div class="table-wrap"><table class="rep-table"><thead><tr><th>FARM</th><th>LOCATION</th><th>DATE CREATED</th><th></th></tr></thead><tbody id="rep-created-farms-body"></tbody></table></div></section>
+          <section class="directory-card rep-farm-activity"><h2>Assigned Farms</h2><div class="table-wrap"><table class="rep-table"><thead><tr><th>FARM</th><th>LOCATION</th><th>ASSIGNED DATE</th><th></th></tr></thead><tbody id="rep-assigned-farms-body"></tbody></table></div></section>
+          <section class="directory-card rep-farm-activity"><h2>Recorded Farm Visits</h2><div class="table-wrap"><table class="rep-table"><thead><tr><th>DATE</th><th>FARM</th><th>PRODUCTS DISCUSSED</th><th>DISTANCE</th><th>TRAVEL</th><th>NOTES</th><th></th></tr></thead><tbody id="rep-visits-body"></tbody></table></div></section>
+        </section>
+      </section>
+
+      <section id="accounts-page" class="page-panel" hidden>
+        <div class="page-heading"><div><div class="eyebrow">ACCOUNTS DEPARTMENT</div><h1>Orders & Expense Review</h1><p>Update order statuses and review submitted DCR expense claims.</p></div></div>
+        <section class="directory-card"><h2>Submitted Orders</h2><div class="table-wrap"><table><thead><tr><th>ORDER</th><th>FARM</th><th>PLACED BY / SALES REPRESENTATIVE</th><th>TOTAL</th><th>CURRENT STATUS</th><th>ACTION</th></tr></thead><tbody id="accounts-orders-body"></tbody></table></div></section>
+        <section class="directory-card"><h2>Expense Claims</h2><div class="table-wrap"><table><thead><tr><th>DATE</th><th>LOCATION</th><th>CLAIMED BY / SALES REPRESENTATIVE</th><th>EXPENSE</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="accounts-expenses-body"></tbody></table></div></section>
+      </section>
+
+      <section id="claims-page" class="page-panel" hidden>
+        <div class="page-heading"><div><div class="eyebrow">EXPENSE MANAGEMENT</div><h1>Monthly Expense Claims</h1><p>Consolidate your DCR expenses once per calendar month.</p></div></div>
+        <section class="directory-card">
+          <div class="dcr-filters">
+            <label class="field">Month<select id="claim-month"></select></label>
+            <label class="field">Year<select id="claim-year"></select></label>
+            <button class="button button-primary" id="generate-monthly-claim" type="button">Generate Claim</button>
+          </div>
+          <div id="claim-preview" class="profile-content"></div>
+          <div class="form-actions"><button class="button button-primary" id="submit-monthly-claim" type="button" hidden>Submit Monthly Expense Claim</button></div>
+        </section>
+        <section class="directory-card"><h2>Claim History</h2><div class="table-wrap"><table><thead><tr><th>CLAIM</th><th>CLAIMED BY / SALES REPRESENTATIVE</th><th>MONTH</th><th>AMOUNT</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="claims-history-body"></tbody></table></div></section>
+      </section>
+    </main>
+    <div class="overlay" id="auth-overlay" hidden>
+      <section class="dialog auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+        <div class="dialog-header"><div><div class="eyebrow">ALLYGRIN PHARMA</div><h2 id="auth-title">Sign In</h2></div></div>
+        <div id="auth-error" class="form-error" role="alert" hidden></div>
+        <form id="login-form" novalidate>
+          <div class="field-grid one">
+            <label class="field">Email Address<input id="login-email" type="email" autocomplete="email" required></label>
+            <label class="field">Password <button class="text-button" id="forgot-password-button" type="button">Forgot Password</button><input id="login-password" type="password" autocomplete="current-password" required></label>
+          </div>
+          <div class="form-actions"><button class="button button-primary" type="submit">Login</button><button class="button button-quiet" id="show-register-button" type="button">Register Sales Representative</button></div>
+        </form>
+        <form id="register-form" novalidate hidden>
+          <div class="field-grid two">
+            <label class="field">Full Name<input name="full_name" required></label>
+            <label class="field">Employee ID <small>OPTIONAL</small><input name="employee_id"></label>
+            <label class="field">Email Address<input name="email" type="email" required></label>
+            <label class="field">Mobile Number<input name="mobile" type="tel" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" required></label>
+            <label class="field">Designation<input name="designation"></label>
+            <label class="field">Password<input name="password" type="password" minlength="8" required></label>
+            <label class="field">Confirm Password<input name="confirm_password" type="password" minlength="8" required></label>
+          </div>
+          <div class="form-actions"><button class="button button-primary" type="submit">Submit Registration</button><button class="button button-quiet" id="show-login-button" type="button">Back to Login</button></div>
+        </form>
+      </section>
+    </div>
+    <div class="overlay" id="notification-overlay" hidden>
+      <section class="dialog notification-dialog" role="dialog" aria-modal="true" aria-labelledby="notification-title">
+        <div class="dialog-header"><div><div class="eyebrow">NOTIFICATIONS</div><h2 id="notification-title">Notification History</h2></div><button class="icon-button" id="close-notifications" type="button">×</button></div>
+        <div id="notification-list" class="notification-list"></div>
+      </section>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="overlay" id="form-overlay" hidden>
+      <section class="dialog form-dialog" role="dialog" aria-modal="true" aria-labelledby="form-title">
+        <div class="dialog-header">
+          <div><div class="eyebrow">CLIENT DIRECTORY</div><h2 id="form-title">Register New Farm</h2><p>Enter the farm and customer details below.</p></div>
+          <button class="icon-button" type="button" data-close-form aria-label="Close form">×</button>
+        </div>
+        <form id="farm-form" novalidate>
+          <div id="form-error" class="form-error" role="alert" hidden></div>
+          <section class="form-section">
+            <h3><span>01</span> Basic Farm Information</h3>
+            <div class="field-grid two">
+              <label class="field">Farm Name <b>*</b><input name="farm_name" required maxlength="160" placeholder="e.g. Green Valley Poultry Farm"></label>
+              <label class="field">Company Name <small>OPTIONAL</small><input name="company_name" maxlength="160" placeholder="Registered company name"></label>
+            </div>
+          </section>
+          <section class="form-section">
+            <div class="section-title-row"><h3><span>02</span> Primary In-Charges &amp; Contacts</h3><button class="text-button" type="button" data-add-contact="in-charge">＋ Add Another In-Charge</button></div>
+            <div id="in-charge-list" class="repeat-list"></div>
+          </section>
+          <section class="form-section">
+            <h3><span>03</span> Farm Category &amp; Quantity</h3>
+            <p class="section-hint">Select every category that applies and enter the farm capacity.</p>
+            <div class="category-grid" id="category-list"></div>
+          </section>
+          <section class="form-section">
+            <h3><span>04</span> Primary Farm Address</h3>
+            <div class="address-fields" data-primary-address></div>
+            <p class="section-hint location-attribution">Location suggestions: <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Please verify postal details.</p>
+          </section>
+          <section class="form-section">
+            <div class="section-title-row"><h3><span>05</span> Billing Addresses</h3><button class="text-button" type="button" data-add-address="billing">＋ Add Another Billing Address</button></div>
+            <div id="billing-list" class="repeat-list address-list"></div>
+          </section>
+          <section class="form-section">
+            <div class="section-title-row"><h3><span>06</span> Delivery Addresses</h3><button class="text-button" type="button" data-add-address="delivery">＋ Add Another Delivery Address</button></div>
+            <div id="delivery-list" class="repeat-list address-list"></div>
+          </section>
+          <div class="form-actions"><button class="button button-quiet" type="button" data-close-form>Cancel</button><button class="button button-primary" id="save-button" type="submit">Save Client</button></div>
+        </form>
+      </section>
+    </div>
+    <div class="overlay" id="profile-overlay" hidden>
+      <section class="dialog profile-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-title">
+        <div class="dialog-header profile-header">
+          <div><div class="eyebrow">CLIENT PROFILE</div><h2 id="profile-title"></h2><p id="profile-subtitle"></p></div>
+          <button class="icon-button" type="button" data-close-profile aria-label="Close profile">×</button>
+        </div>
+        <div class="profile-content" id="profile-content"></div>
+        <div class="form-actions profile-actions"><button class="button button-quiet" type="button" data-close-profile>Close</button><button class="button button-primary" id="edit-farm-button" type="button">Edit Farm Details</button></div>
+      </section>
+    </div>
+    <div class="overlay" id="order-overlay" hidden>
+      <section class="dialog order-dialog" role="dialog" aria-modal="true" aria-labelledby="order-title">
+        <div class="dialog-header"><div><div class="eyebrow">ORDER HISTORY</div><h2 id="order-title">Order Details</h2></div>
+          <button class="icon-button" type="button" data-close-order aria-label="Close order details">×</button></div>
+        <div class="order-detail-content" id="order-detail-content"></div>
+        <div class="form-actions order-detail-actions">
+          <button class="button button-quiet" type="button" id="print-order-button">Print Order</button>
+          <button class="button button-quiet" type="button" id="edit-order-button" hidden>Edit Order</button>
+          <button class="button button-primary" type="button" data-close-order>Back to Orders</button>
+        </div>
+      </section>
+    </div>
+    <div class="overlay" id="dcr-view-overlay" hidden>
+      <section class="dialog dcr-view-dialog" role="dialog" aria-modal="true" aria-labelledby="dcr-view-title">
+        <div class="dialog-header">
+          <div><div class="eyebrow">DCR REPORT</div><h2 id="dcr-view-title">Daily Report Details</h2></div>
+          <button class="icon-button" type="button" data-close-dcr aria-label="Close DCR report">×</button>
+        </div>
+        <div class="dcr-view-content" id="dcr-view-content"></div>
+        <div class="form-actions dcr-view-actions">
+          <button id="edit-dcr-report" class="button button-quiet" type="button">Edit Report</button>
+          <button class="button button-primary" type="button" data-close-dcr>Back to Summary</button>
+        </div>
+      </section>
+    </div>
+    <div id="dcr-print-document" class="dcr-print-document" hidden></div>
+    <script src="/static/app.js?v=20261206-product-catalog" defer></script>
+  </body>
+</html>
