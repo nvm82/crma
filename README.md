@@ -12,6 +12,10 @@ python crm_server.py
 
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000). The database is created at `data/crm.sqlite3`. Set `CRM_DB_PATH` to use a shared database location, or set `CRM_HOST` and `CRM_PORT` to change the server binding and port. DCR uses India's states and union territories by default. Set `DCR_REGIONS` to a comma-separated list to replace those options. `DCR_REPRESENTATIVE_ID` is retained for legacy deployments without registered users; authenticated sessions attribute new activity to the signed-in user.
 
+### Persistent storage on Render
+
+Render's normal application filesystem is temporary. For a Render deployment, add a persistent disk in the service's **Disks** settings, mount it at `/var/data`, and set `CRM_DB_PATH` to `/var/data/crm.sqlite3`. When running on Render without an explicit `CRM_DB_PATH`, the application now uses that path by default. The persistent disk must be attached before deployment; otherwise `/var/data` is not durable storage. Before switching an existing service to a new disk, copy its current `crm.sqlite3` database to the disk so existing accounts and records are retained. User registrations are saved as pending approval and remain in the database until an Admin changes their account status.
+
 ## Home dashboard
 
 The Home page loads its DCR status, monthly and current-quarter submitted-order totals, and five most recent submitted orders from `GET /api/dashboard`. Draft orders are excluded. The dashboard compares the current calendar month with the previous month; when previous-month sales are zero it reports that no comparison is available. The quarterly chart uses the three calendar months in the current quarter.

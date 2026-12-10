@@ -147,6 +147,15 @@ def connect_database(path: str | Path) -> sqlite3.Connection:
     return connection
 
 
+def get_database_path() -> Path:
+    configured_path = os.environ.get("CRM_DB_PATH")
+    if configured_path:
+        return Path(configured_path)
+    if os.environ.get("RENDER", "").lower() in {"1", "true", "yes"}:
+        return Path("/var/data/crm.sqlite3")
+    return DEFAULT_DB_PATH
+
+
 def initialize_database(path: str | Path) -> None:
     database_path = Path(path)
     database_path.parent.mkdir(parents=True, exist_ok=True)
@@ -2099,24 +2108,32 @@ def get_order(connection: sqlite3.Connection, order_id: str) -> dict[str, object
     }
 
 
-def list_orders(connection: sqlite3.Connection) -> list[dict[str, object]]:
-    rows = connection.execute(
-        """
+def list_orders(
+    connection: sqlite3.Connection, representative_id: str | None = None
+) -> list[dict[str, object]]:
+    query = """
         SELECT o.id, o.order_number, o.farm_id, o.sales_rep_id, o.created_by_user_id,
                o.order_date, o.products, o.quantity, o.grand_total, o.status,
                o.workflow_status, o.status_updated_at, o.status_updated_by,
                creator.full_name AS creator_name,
-               creator.employee_id AS creator_employee_id
+               creator.employee_id AS creator_employee_id,
+               f.farm_name
         FROM orders o
         LEFT JOIN users creator ON creator.id = o.created_by_user_id
-        ORDER BY o.created_at DESC LIMIT 1000
-        """
+        LEFT JOIN farms f ON f.id = o.farm_id
+    """
+    parameters: tuple[str, ...] = ()
+    if representative_id is not None:
+        query += " WHERE o.sales_rep_id = ?"
+        parameters = (representative_id,)
+    query += " ORDER BY o.created_at DESC LIMIT 1000"
+    rows = connection.execute(
+        query, parameters
     ).fetchall()
-    result = []
-    for row in rows:
-        farm = connection.execute("SELECT farm_name FROM farms WHERE id = ?", (row["farm_id"],)).fetchone()
-        result.append({**dict(row), "farm_name": farm["farm_name"] if farm else ""})
-    return result
+    return [
+        {**dict(row), "farm_name": row["farm_name"] or ""}
+        for row in rows
+    ]
 
 
 def _sales_total(
@@ -3320,20 +3337,15 @@ class CrmRequestHandler(BaseHTTPRequestHandler):
                     return
                 if parsed.path == "/api/orders":
                     user_count = connection.execute("SELECT COUNT(*) AS count FROM users").fetchone()["count"]
+                    representative_id = None
                     if user_count:
                         user = require_user(connection, self)
                         if user["role"] == "SALES_REP":
-                            rows = connection.execute(
-                                "SELECT id, order_number, farm_id, sales_rep_id, order_date, products, quantity, grand_total, status, workflow_status, status_updated_at FROM orders WHERE sales_rep_id = ? ORDER BY created_at DESC LIMIT 1000",
-                                (user["id"],),
-                            ).fetchall()
-                            result = []
-                            for row in rows:
-                                farm = connection.execute("SELECT farm_name FROM farms WHERE id = ?", (row["farm_id"],)).fetchone()
-                                result.append({**dict(row), "farm_name": farm["farm_name"] if farm else ""})
-                            self._json_response(200, {"orders": result})
-                            return
-                    self._json_response(200, {"orders": list_orders(connection)})
+                            representative_id = user["id"]
+                    self._json_response(
+                        200,
+                        {"orders": list_orders(connection, representative_id)},
+                    )
                     return
                 self._json_response(404, {"error": "Route not found."})
         except (ValidationError, DuplicateFarmError, KeyError) as error:
@@ -3950,7 +3962,7 @@ class CrmRequestHandler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    database_path = Path(os.environ.get("CRM_DB_PATH", DEFAULT_DB_PATH))
+    database_path = get_database_path()
     initialize_database(database_path)
     with closing(connect_database(database_path)) as connection:
         if connection.execute("SELECT 1 FROM users LIMIT 1").fetchone() is None:

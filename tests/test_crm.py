@@ -1,5 +1,6 @@
 import base64
 import json
+import os
 import sqlite3
 import tempfile
 import threading
@@ -7,11 +8,12 @@ import unittest
 import uuid
 from datetime import date, datetime
 from http.server import HTTPServer
+from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from unittest.mock import patch
 
-from crm_server import CrmRequestHandler, create_session, initialize_database
+from crm_server import CrmRequestHandler, create_session, get_database_path, initialize_database
 
 
 def sample_farm(name="Riverbend Poultry Farm"):
@@ -140,6 +142,50 @@ class CrmApiTests(unittest.TestCase):
             self.assertIn(b"data-page=\"dcr\"", page)
             self.assertIn(b"id=\"dcr-form\"", page)
             self.assertIn(b"id=\"dcr-monthly-rows\"", page)
+
+    def test_database_path_uses_render_disk_or_explicit_configuration(self):
+        with patch.dict(os.environ, {"RENDER": "true"}, clear=True):
+            self.assertEqual(get_database_path(), Path("/var/data/crm.sqlite3"))
+        with patch.dict(
+            os.environ,
+            {"RENDER": "true", "CRM_DB_PATH": "/var/data/custom.sqlite3"},
+            clear=True,
+        ):
+            self.assertEqual(get_database_path(), Path("/var/data/custom.sqlite3"))
+
+    def test_sales_rep_registration_is_persisted_and_duplicate_email_is_rejected(self):
+        payload = {
+            "full_name": "Persistent Representative",
+            "employee_id": "EMP-2001",
+            "email": "persistent@example.test",
+            "mobile": "9876543210",
+            "designation": "Sales Representative",
+            "password": "safe-test-password",
+            "confirm_password": "safe-test-password",
+        }
+        status, response = self.request("POST", "/api/auth/register", payload)
+        self.assertEqual(status, 201, response)
+        self.assertIn("awaiting Admin approval", response["message"])
+
+        with sqlite3.connect(self.database_path) as connection:
+            saved_user = connection.execute(
+                "SELECT full_name, employee_id, email, role, status FROM users WHERE email = ?",
+                (payload["email"],),
+            ).fetchone()
+        self.assertEqual(
+            saved_user,
+            (
+                "Persistent Representative",
+                "EMP-2001",
+                "persistent@example.test",
+                "SALES_REP",
+                "PENDING APPROVAL",
+            ),
+        )
+
+        status, duplicate = self.request("POST", "/api/auth/register", payload)
+        self.assertEqual(status, 400)
+        self.assertIn("already registered", duplicate["error"])
 
     def test_create_search_profile_update_and_orders(self):
         status, created = self.request("POST", "/api/farms", sample_farm())
@@ -359,6 +405,65 @@ class CrmApiTests(unittest.TestCase):
             headers=representative_cookie,
         )
         self.assertEqual(status, 400)
+
+    def test_sales_rep_order_list_includes_authenticated_creator(self):
+        representative_id, representative_cookie = self.create_authenticated_user(
+            "SALES_REP", "Rita Representative"
+        )
+        other_id, _ = self.create_authenticated_user("SALES_REP", "Other Representative")
+        status, created_farm = self.request(
+            "POST",
+            "/api/farms",
+            sample_farm("Rita's Order Farm"),
+            headers=representative_cookie,
+        )
+        self.assertEqual(status, 201)
+
+        status, created_order = self.request(
+            "POST",
+            "/api/orders",
+            {
+                "submitted": True,
+                "farm_id": created_farm["farm"]["id"],
+                "order_date": date.today().isoformat(),
+                "created_by_user_id": other_id,
+                "billing_address": {"label": "Billing"},
+                "delivery_address": {"label": "Delivery"},
+                "items": [
+                    {
+                        "product_id": "ramp-up",
+                        "unit_price": "100",
+                        "quantity": 2,
+                        "gst_percent": 5,
+                    }
+                ],
+            },
+            headers=representative_cookie,
+        )
+        self.assertEqual(status, 201)
+        self.assertEqual(
+            created_order["order"]["created_by_user_id"], representative_id
+        )
+
+        status, order_list = self.request(
+            "GET", "/api/orders", headers=representative_cookie
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(len(order_list["orders"]), 1)
+        listed_order = order_list["orders"][0]
+        self.assertEqual(listed_order["id"], created_order["order"]["id"])
+        self.assertEqual(listed_order["creator_name"], "Rita Representative")
+        self.assertEqual(listed_order["creator_employee_id"], "EMP-SALES_REP-Rita Representative")
+
+        status, other_orders = self.request(
+            "GET",
+            "/api/orders",
+            headers=self.create_authenticated_user(
+                "SALES_REP", "Unrelated Representative"
+            )[1],
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(other_orders["orders"], [])
 
     def test_duplicate_farm_cannot_be_saved_even_with_confirmation_flag(self):
         self.assertEqual(self.request("POST", "/api/farms", sample_farm())[0], 201)
